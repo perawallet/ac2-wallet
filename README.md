@@ -2,7 +2,46 @@
 
 This project demonstrates an onboarding flow for a white-label identity solution.
 
-## White-Label Configuration
+## Overview
+
+### Screen Flow
+
+The application uses `expo-router` for navigation. The flow is automatically determined by the presence of cryptographic keys:
+
+1. **Index (`/`)**: Initial entry point that redirects to either Onboarding or Landing based on the wallet's initialization state.
+2. **Onboarding (`/onboarding`)**: A multi-step flow for new users:
+   - **Welcome**: Introduction to the white-label provider.
+   - **Generate**: Creation of the 24-word recovery phrase and initial DID keys.
+   - **Backup**: Secure display of the recovery phrase for user backup.
+   - **Verify**: Verification step to ensure the user has correctly backed up their phrase.
+3. **Landing (`/landing`)**: The main dashboard for onboarded users, featuring:
+   - Identity (DID) management.
+
+   > [!NOTE]
+   > The landing dashboard currently contains placeholder data and UI components as a mock for future implementation.
+
+## Install
+
+1. Install dependencies
+
+   ```bash
+   pnpm install
+   ```
+
+2. Start the app on Android
+
+> [!IMPORTANT]
+> This project contains native dependencies (like `react-native-quick-crypto` and `@algorandfoundation/react-native-keystore`) that require running on a physical Android device. It may not function correctly on an emulator.
+>
+> Ensure you have your Android device connected and authorized via ADB, then run:
+>
+> ```bash
+> pnpm android
+> ```
+
+## Usage
+
+### White-Label Configuration
 
 The application is designed as a white-label solution. You can customize the branding and features by modifying the `extra.provider` section in `app.config.js`:
 
@@ -22,43 +61,11 @@ The application is designed as a white-label solution. You can customize the bra
 
 These values are consumed by the app via `expo-constants`.
 
-## Screen Flow
-
-The application uses `expo-router` for navigation. The flow is automatically determined by the presence of cryptographic keys:
-
-1. **Index (`/`)**: Initial entry point that redirects to either Onboarding or Landing based on the wallet's initialization state.
-2. **Onboarding (`/onboarding`)**: A multi-step flow for new users:
-   - **Welcome**: Introduction to the white-label provider.
-   - **Generate**: Creation of the 24-word recovery phrase and initial DID keys.
-   - **Backup**: Secure display of the recovery phrase for user backup.
-   - **Verify**: Verification step to ensure the user has correctly backed up their phrase.
-3. **Landing (`/landing`)**: The main dashboard for onboarded users, featuring:
-   - Identity (DID) management.
-
-   > [!NOTE]
-   > The landing dashboard currently contains placeholder data and UI components as a mock for future implementation.
-
-## Architecture
-
-The application is built on the `@algorandfoundation/wallet-provider` architecture, which uses a modular `Extension` system to augment a `Provider` with specific capabilities.
-
-```typescript
-import { Provider } from '@algorandfoundation/wallet-provider';
-
-export class MyProvider extends Provider<typeof MyProvider.EXTENSIONS> {
-  static EXTENSIONS = [
-    WithKeyStore,
-    WithAccountStore,
-    // ... other extensions
-  ] as const;
-}
-```
-
-## Extensions
+### Extensions
 
 The following extensions are used to provide the wallet's functionality:
 
-### 1. KeyStore Extension (`@algorandfoundation/react-native-keystore`)
+#### 1. KeyStore Extension (`@algorandfoundation/react-native-keystore`)
 
 - **Purpose**: Securely manage private keys and cryptographic material using device-native security (Keychain/Keystore).
 - **Functionality**:
@@ -67,7 +74,7 @@ The following extensions are used to provide the wallet's functionality:
   - `key.store.sign(keyId: string, data: Uint8Array)`: Sign transactions or challenges.
   - `key.store.exportPublicKey(keyId: string)`: Retrieve public keys.
 
-### 2. AccountStore Extension (`@algorandfoundation/accounts-store`)
+#### 2. AccountStore Extension (`@algorandfoundation/accounts-store`)
 
 - **Purpose**: Manages a list of user accounts and their metadata.
 - **Functionality**:
@@ -77,14 +84,14 @@ The following extensions are used to provide the wallet's functionality:
   - `account.store.removeAccount(address: string)`: Remove an account.
   - `account.store.clear()`: Remove all accounts.
 
-### 3. AccountsKeystore Extension (`@algorandfoundation/accounts-keystore-extension`)
+#### 3. AccountsKeystore Extension (`@algorandfoundation/accounts-keystore-extension`)
 
 - **Purpose**: Bridges the AccountStore and KeyStore.
 - **Functionality**:
   - Automatically populates the AccountStore when keys are added to the KeyStore.
   - Provides a `sign` method on account objects that leverages the KeyStore backend.
 
-### 4. LogStore Extension (`@algorandfoundation/log-store`)
+#### 4. LogStore Extension (`@algorandfoundation/log-store`)
 
 - **Purpose**: Provides a centralized store for application logs and events.
 - **Functionality**:
@@ -94,18 +101,18 @@ The following extensions are used to provide the wallet's functionality:
   - `log.error(message: string)`: Add an error log entry.
   - `log.clear()`: Remove all log entries.
 
-## Suggested Extensions (New)
+### Suggested Extensions (New)
 
 To further integrate with identity primitives, the following extensions are suggested:
 
-### 1. DID Extension
+#### 1. DID Extension
 
 - **Purpose**: Handle Decentralized Identifier operations.
 - **Functionality**:
   - `createDID(publicKey: string)`: Generate a DID string (e.g., `did:key:z...`).
   - `resolveDID(did: string)`: Fetch the DID Document associated with an identifier.
 
-### 2. Provider Extension
+#### 2. Provider Extension
 
 - **Purpose**: Interface with the centralized "Provider" for rewards and fee delegation.
 - **Functionality**:
@@ -113,26 +120,9 @@ To further integrate with identity primitives, the following extensions are sugg
   - `requestFeeDelegation(transaction: Transaction)`: Submit a transaction to the provider for co-signing/fee payment.
   - `onboard(did: string)`: Register the new DID with the provider's white-label system.
 
-## Getting Started
+## Development
 
-1. Install dependencies
-
-   ```bash
-   pnpm install
-   ```
-
-2. Start the app on Android
-
-> [!IMPORTANT]
-> This project contains native dependencies (like `react-native-quick-crypto` and `@algorandfoundation/react-native-keystore`) that require running on a physical Android device. It may not function correctly on an emulator.
->
-> Ensure you have your Android device connected and authorized via ADB, then run:
->
-> ```bash
-> pnpm android
-> ```
-
-## Liquid Auth native module (vendored)
+### Liquid Auth native module (vendored)
 
 The wallet's connection layer drives Liquid Auth signaling/WebRTC through a
 native **background service** exposed by the `react-native-liquid-auth` package
@@ -154,7 +144,7 @@ buildable app — no external workspace or sibling checkout required.
 - **Provenance:** `modules/react-native-liquid-auth/VENDORED.md` records the
   upstream repo/commit and the one-way (upstream → copy) sync direction.
 
-### Background-service notifications
+#### Background-service notifications
 
 The native background service shows an ongoing "connected" notification plus a
 per-message notification while the app is backgrounded (rendered natively so it
@@ -171,7 +161,7 @@ works even when the JS runtime is suspended/killed).
   channels are suppressed; `ac2/SigningRequest` / `ac2/KeyRequest` get tailored
   copy; anything else falls back to a generic banner.
 
-### Remaining on-device (Mac) steps
+#### Remaining on-device (Mac) steps
 
 Native linking and a device/simulator run require a macOS host and are **not**
 exercised in CI/Linux:
@@ -184,10 +174,40 @@ exercised in CI/Linux:
 4. Run on device/simulator and confirm `startNativeService` /
    `createNativeAc2Transport` reach the native `SignalService`.
 
-### Upgrade path
+#### Upgrade path
 
 When `react-native-liquid-auth` is published (e.g.
 `@algorandfoundation/react-native-liquid-auth`), migrating is mechanical: delete
 `modules/react-native-liquid-auth/`, drop the Metro alias and the
 `tsconfig`/`oxlint`/`oxfmt`/Jest isolation entries, and add a normal scoped
 dependency.
+
+## Project layout
+
+### Architecture
+
+The application is built on the `@algorandfoundation/wallet-provider` architecture, which uses a modular `Extension` system to augment a `Provider` with specific capabilities.
+
+```typescript
+import { Provider } from '@algorandfoundation/wallet-provider';
+
+export class MyProvider extends Provider<typeof MyProvider.EXTENSIONS> {
+  static EXTENSIONS = [
+    WithKeyStore,
+    WithAccountStore,
+    // ... other extensions
+  ] as const;
+}
+```
+
+## Contributing
+
+See the [Pera contributing guide](https://github.com/perawallet/.github/blob/main/CONTRIBUTING.md).
+
+## Security
+
+Please report vulnerabilities privately, never in a public issue. See the [security policy](https://github.com/perawallet/.github/blob/main/SECURITY.md).
+
+## License
+
+[Apache-2.0](LICENSE)
