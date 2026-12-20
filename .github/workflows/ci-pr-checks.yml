@@ -92,7 +92,8 @@ jobs:
   ci-passed:
     name: ci-passed
     if: always()
-    needs: [lint-and-test, eas-build-pre-check, secret-scan, actionlint, pnpm-audit, dependency-review]
+    needs:
+      [lint-and-test, eas-build-pre-check, secret-scan, actionlint, pnpm-audit, dependency-review]
     runs-on: ubuntu-24.04
     permissions: {}
     steps:
