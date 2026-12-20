@@ -1,2 +1,9 @@
 packages:
   - 'packages/*'
+
+auditConfig:
+  # image-size 1.x has no fixed release; Metro 0.83 (Expo SDK 54) reads the app's own images with it at
+  # build time and breaks on 2.x. Drop these when the Expo upgrade brings Metro 0.88, which no longer uses it.
+  ignoreGhsas:
+    - GHSA-5p2g-fcmc-qvqq
+    - GHSA-w3rx-r6r6-pgpr

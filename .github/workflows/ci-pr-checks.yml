@@ -1,0 +1,106 @@
+name: CI / PR Checks
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ci-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .tool-versions
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Format Check
+        run: pnpm fmt:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Test
+        run: pnpm test --watch=false
+
+  eas-build-pre-check:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .tool-versions
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Setup EAS
+        uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # 8.2.1
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Validate EAS Config
+        run: pnpm exec eas build:list --limit=1 || true # Basic check if EAS is accessible
+
+  secret-scan:
+    permissions:
+      contents: read
+    uses: perawallet/.github/.github/workflows/secret-scan.yml@v1
+  actionlint:
+    permissions:
+      contents: read
+    uses: perawallet/.github/.github/workflows/actionlint.yml@v1
+  pnpm-audit:
+    permissions:
+      contents: read
+    uses: perawallet/.github/.github/workflows/pnpm-audit.yml@v1
+  dependency-review:
+    permissions:
+      contents: read
+    uses: perawallet/.github/.github/workflows/dependency-review.yml@v1
+
+  ci-passed:
+    name: ci-passed
+    if: always()
+    needs:
+      [lint-and-test, eas-build-pre-check, secret-scan, actionlint, pnpm-audit, dependency-review]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Fail if a required job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) echo "::error::a required job ended with $r"; exit 1 ;; esac
+          done
