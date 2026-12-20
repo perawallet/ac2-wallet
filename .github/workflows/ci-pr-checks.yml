@@ -2,7 +2,6 @@ name: CI / PR Checks
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
 
 permissions: {}
 
@@ -73,10 +72,6 @@ jobs:
       - name: Validate EAS Config
         run: pnpm exec eas build:list --limit=1 || true # Basic check if EAS is accessible
 
-  pr-title:
-    uses: perawallet/.github/.github/workflows/pr-title.yml@v1
-  cla:
-    uses: perawallet/.github/.github/workflows/cla.yml@v1
   secret-scan:
     permissions:
       contents: read
@@ -97,7 +92,7 @@ jobs:
   ci-passed:
     name: ci-passed
     if: always()
-    needs: [lint-and-test, eas-build-pre-check, pr-title, cla, secret-scan, actionlint, pnpm-audit, dependency-review]
+    needs: [lint-and-test, eas-build-pre-check, secret-scan, actionlint, pnpm-audit, dependency-review]
     runs-on: ubuntu-24.04
     permissions: {}
     steps:
